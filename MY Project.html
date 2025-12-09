@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <title>AITS SchoolEdge | School Management System</title>
+  <style>
+    :root{
+      --yellow-50:#FFFBE6;
+      --yellow-100:#FFF3B0;
+      --yellow-200:#FFE066;
+      --yellow-300:#FFD23F;
+      --yellow-400:#FFC300;
+      --yellow-500:#FFB200;
+      --accent:#F59E0B;     /* amber */
+      --accent-2:#FCD34D;   /* light amber */
+      --ink:#1F2937;        /* gray-800 */
+      --ink-2:#4B5563;      /* gray-600 */
+      --ink-3:#6B7280;      /* gray-500 */
+      --line:#E5E7EB;       /* gray-200 */
+      --bg:#FFFFFF;
+      --bg-soft:#FAFAF9;
+      --success:#16A34A;
+      --danger:#DC2626;
+      --info:#2563EB;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Inter,Helvetica,Arial,sans-serif;
+      color:var(--ink);
+      background:linear-gradient(180deg,var(--yellow-50),#fff 30%);
+    }
+    #loginPage {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100%;
+        background: rgba(255,255,255,0.95);
+        z-index: 9999;
+    }
+
+    /* Important fix */
+    #loginPage.hidden {
+        display: none !important;
+        pointer-events: none !important;
+    }
+    .hidden {
+     display: none !important;
+     }
+    /* App shell */
+    .app{
+      display:grid;
+      grid-template-columns: 280px 1fr;
+      grid-template-rows: 64px 1fr;
+      grid-template-areas:
+        "sidebar header"
+        "sidebar main";
+      height:100dvh;
+    }
+    header{
+      grid-area:header;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:0 16px;
+      background:var(--bg);
+      border-bottom:1px solid var(--line);
+      position:sticky; top:0; z-index:10;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px;
+      font-weight:700; letter-spacing:.2px;
+    }
+    .brand .logo{
+      width:36px; height:36px; border-radius:10px;
+      background:linear-gradient(135deg,var(--yellow-300),var(--yellow-500));
+      box-shadow:0 6px 16px rgba(255,179,0,.35), inset 0 1px 0 rgba(255,255,255,.5);
+      display:grid; place-items:center; color:#222; font-weight:800;
+    }
+    .brand small{display:block; font-weight:600; color:var(--ink-3)}
+    .header-actions{display:flex; gap:8px; align-items:center}
+    .btn{
+      border:1px solid var(--line);
+      background:var(--bg);
+      color:var(--ink);
+      padding:8px 12px; border-radius:10px; cursor:pointer;
+      transition:.15s ease;
+    }
+    .btn:hover{transform:translateY(-1px)}
+    .btn.primary{
+      background:var(--yellow-300);
+      border-color:transparent;
+      box-shadow:0 6px 14px rgba(255,179,0,.28);
+      font-weight:600;
+    }
+    .btn.ghost{
+      background:transparent;
+    }
+    /* Sidebar */
+    aside{
+      grid-area:sidebar;
+      background:var(--bg);
+      border-right:1px solid var(--line);
+      padding:16px 10px;
+      overflow:auto;
+    }
+    .search{
+      display:flex; gap:8px; padding:8px; background:var(--bg-soft);
+      border:1px solid var(--line); border-radius:12px; margin:6px 6px 12px;
+    }
+    .search input{
+      border:none; outline:none; background:transparent; flex:1;
+    }
+    nav{display:flex; flex-direction:column; gap:6px; margin-top:4px}
+    .nav-item{
+      display:flex; align-items:center; gap:10px;
+      padding:10px 12px; margin:2px 6px; border-radius:10px;
+      color:var(--ink-2); cursor:pointer; user-select:none;
+      transition:.12s ease; border:1px solid transparent;
+    }
+    .nav-item:hover{background:var(--yellow-50)}
+    .nav-item.active{
+      background:linear-gradient(180deg,var(--yellow-50),#fff);
+      border-color:var(--yellow-100);
+      color:#111; font-weight:600;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+    }
+    .nav-item .badge{
+      margin-left:auto; font-size:12px; background:var(--yellow-100);
+      color:#7C2D12; padding:2px 8px; border-radius:999px; border:1px solid var(--yellow-200);
+    }
+    /* Main */
+    main{
+      grid-area:main;
+      padding:16px;
+      overflow:auto;
+      background:
+        radial-gradient(1200px 300px at 40% -10%, rgba(255,223,122,.25), transparent 60%),
+        radial-gradient(900px 240px at 80% -10%, rgba(255,210,63,.18), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,.96));
+      backdrop-filter:saturate(1.02);
+    }
+    .toolbar{
+      display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px;
+    }
+    .cards{
+      display:grid; gap:12px; grid-template-columns: repeat(4, minmax(180px,1fr));
+    }
+    .card{
+      background:var(--bg); border:1-1px solid var(--line); border-radius:14px;
+      padding:14px; min-height:90px; position:relative; overflow:hidden;
+    }
+    .card .title{font-size:12px; color:var(--ink-3); text-transform:uppercase; letter-spacing:.08em}
+    .card .value{font-size:24px; font-weight:800; margin-top:6px}
+    .card .sub{font-size:12px; color:var(--ink-3)}
+    .chip{
+      display:inline-flex; gap:6px; align-items:center; padding:4px 8px; border-radius:999px;
+      border:1px solid var(--line); background:var(--bg-soft); font-size:12px; color:var(--ink-2);
+    }
+    /* Panels */
+    .panel{display:none; animation:fade .15s ease}
+    .panel.active{display:block}
+    @keyframes fade{from{opacity:.2; transform:translateY(4px)} to{opacity:1; transform:none}}
+    .grid-2{display:grid; gap:12px; grid-template-columns:1.2fr .8fr}
+    .grid-3{display:grid; gap:12px; grid-template-columns:1fr 1fr 1fr}
+    .section{
+      background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:14px;
+    }
+    .section h3{margin:0 0 10px; font-size:16px}
+    .muted{color:var(--ink-3)}
+    /* Forms & tables */
+    .row{display:flex; gap:10px; flex-wrap:wrap}
+    .field{flex:1 1 180px; display:flex; flex-direction:column; gap:6px}
+    .field label{font-size:12px; color:var(--ink-3)}
+    .field input, .field select, .field textarea{
+      padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; outline:none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus{
+      border-color:var(--yellow-300); box-shadow:0 0 0 3px rgba(255,210,63,.25);
+    }
+    table{width:100%; border-collapse:separate; border-spacing:0; border:1px solid var(--line); border-radius:12px; overflow:hidden}
+    th, td{padding:10px 12px; border-bottom:1px solid var(--line); text-align:left}
+    thead th{background:var(--yellow-50); font-size:12px; color:var(--ink-2)}
+    tbody tr:hover{background:#FFFBEB}
+    .status{padding:4px 8px; border-radius:999px; font-size:12px; border:1px solid var(--line)}
+    .status.ok{background:#ECFDF5; color:#065F46; border-color:#A7F3D0}
+    .status.warn{background:#FEF3C7; color:#7C2D12; border-color:#FCD34D}
+    .status.err{background:#FEE2E2; color:#7F1D1D; border-color:#FCA5A5}
+    /* Footer note */
+    .foot{margin-top:10px; font-size:12px; color:var(--ink-3)}
+    /* Responsive */
+    @media (max-width: 1100px){
+      .cards{grid-template-columns: repeat(2, minmax(180px,1fr));}
+      .grid-2{grid-template-columns:1fr}
+    }
+    @media (max-width: 820px){
+      .app{grid-template-columns: 70px 1fr}
+      aside{padding:12px 6px}
+      .nav-item span.label{display:none}
+      .brand small{display:none}
+    }
+    @media (max-width: 600px){
+      .cards{grid-template-columns: 1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside>
+      <div class="search" title="Quick search">
+        <span>🔎</span>
+        <input type="search" placeholder="Search students, staff, reports..." />
+      </div>
+      <nav id="nav">
+        <div class="nav-item active" data-target="dashboard">📊 <span class="label">Dashboard</span></div>
+        <div class="nav-item" data-target="students">🎓 <span class="label">Students</span><span class="badge">Add</span></div>
+        <div class="nav-item" data-target="attendance">🗓️ <span class="label">Attendance</span></div>
+        <div class="nav-item" data-target="teachers">👩‍🏫 <span class="label">Teachers</span></div>
+        <div class="nav-item" data-target="billing">💰 <span class="label">Billing & Collection</span></div>
+        <div class="nav-item" data-target="notes">📝 <span class="label">Notes & Homework</span></div>
+        <div class="nav-item" data-target="progress">📈 <span class="label">Progress Report</span></div>
+        <div class="nav-item" data-target="reports">📑 <span class="label">Reports</span></div>
+        <div class="nav-item" data-target="parents">👪 <span class="label">Parents Portal</span></div>
+        <div class="nav-item" data-target="settings">⚙️ <span class="label">Settings</span></div>
+      <div class="nav-item" data-target="busTracking">🚌 <span class="label">Bus Tracking</span></div>
+      </nav>
+    </aside>
+
+    <!-- Header -->
+    <header>
+      <div class="brand" title="AITS SchoolEdge">
+        <div class="logo">🟨</div>
+        <div>
+          AITS SchoolEdge
+          <small>School management system</small>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn ghost" id="quickAddBtn">➕ Quick add</button>
+        <button class="btn primary" id="saveAllBtn">💾 Save changes</button>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main>
+     <section id="loginPage" style="display: flex; justify-content: center; align-items: center; width: 75%;">
+  <div style="width:350px; padding:20px; border-radius:12px; background:white; box-shadow:0 4px 20px rgba(0,0,0,.1);">
+    <h2 style="text-align:center; margin-bottom:20px;">Login</h2>
+
+    <label>Username</label>
+    <input id="loginUser" type="text" placeholder="Enter username" style="width:100%; padding:10px; margin-bottom:10px; border-radius:8px; border:1px solid #ddd;">
+
+    <label>Password</label>
+    <input id="loginPass" type="password" placeholder="Enter password" style="width:100%; padding:10px; margin-bottom:10px; border-radius:8px; border:1px solid #ddd;">
+
+    <button onclick="checkLogin()" style="width:100%; padding:10px; background:#FFC300; border:none; cursor:pointer; font-weight:bold; border-radius:8px;">
+      Login
+    </button>
+
+    <p id="loginError" style="color:red; margin-top:10px; text-align:center; display:none;">
+      Invalid username or password
+    </p>
+  </div>
+  <script>
+    window.onload = function () {
+        // ... (Your existing hiding logic) ...
+        let aside = document.querySelector("aside");
+        if (aside) aside.style.display = "none";
+
+        let header = document.querySelector("header");
+        if (header) header.style.display = "none";
+
+        // This line hides all your content sections initially
+        document.querySelectorAll("section.panel")
+            .forEach(x => x.style.display = "none");
+
+        let login = document.getElementById("loginPage");
+        if (login) login.style.display = "flex";
+
+        // --- NEW CODE FOR NAVIGATION STARTS HERE ---
+        
+        // 1. Get all the navigation items
+        let navItems = document.querySelectorAll("#nav .nav-item");
+
+        // 2. Loop through them and attach a click listener
+        navItems.forEach(item => {
+            item.addEventListener('click', function() {
+                
+                // Get the target ID from the data-target attribute (e.g., 'dashboard', 'students')
+                let targetId = this.getAttribute('data-target');
+                
+                // Hide ALL panel sections
+                document.querySelectorAll("section.panel")
+                    .forEach(x => x.style.display = "none");
+                
+                // Show the target section
+                let targetPanel = document.getElementById(targetId);
+                if (targetPanel) {
+                    targetPanel.style.display = "block";
+                }
+
+                // Update active/inactive styles for nav links (optional but recommended)
+                navItems.forEach(nav => nav.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+        // --- NEW CODE FOR NAVIGATION ENDS HERE ---
+    };
+
+    function checkLogin() {
+        // ... (Your existing login logic) ...
+        let u = document.getElementById("loginUser").value.trim();
+        let p = document.getElementById("loginPass").value.trim();
+
+        if (u === "admin" && p === "1234") {
+
+            // ... (Your existing showing logic) ...
+            let login = document.getElementById("loginPage");
+            if (login) login.style.display = "none";
+
+            let aside = document.querySelector("aside");
+            if (aside) aside.style.display = "block";
+
+            let header = document.querySelector("header");
+            if (header) header.style.display = "flex";
+
+            // Show dashboard ONLY (and trigger the click event on the dashboard nav item
+            // to ensure the navigation logic initializes correctly and styles are applied)
+            let dashboardItem = document.querySelector('.nav-item[data-target="dashboard"]');
+            if (dashboardItem) {
+                // Manually trigger the navigation logic for the dashboard item
+                // This will show the dashboard panel and set the active class.
+                dashboardItem.click();
+            }
+
+        } else {
+            let err = document.getElementById("loginError");
+            if (err) err.style.display = "block";
+        }
+    }
+</script>
+</section>
+      <!-- Dashboard -->
+      <section class="panel active" id="dashboard">
+        <div class="toolbar">
+          <span class="chip">Term: <strong>&nbsp;2025–26</strong></span>
+          <span class="chip">Today: <strong>&nbsp;<span id="todayStr"></span></strong></span>
+          <button class="btn">🔔 Alerts</button>
+          <button class="btn">🏫 Campus</button>
+        </div>
+        <div class="cards" style="margin-bottom:12px">
+          <div class="card">
+            <div class="title">Total students</div>
+            <div class="value" id="dashStudents">0</div>
+            <div class="sub muted">Active enrollments</div>
+          </div>
+          <div class="card">
+            <div class="title">Teachers</div>
+            <div class="value" id="dashTeachers">0</div>
+            <div class="sub muted">Full-time + part-time</div>
+          </div>
+          <div class="card">
+            <div class="title">Attendance today</div>
+            <div class="value"><span id="dashAttPresent">0</span>/<span id="dashAttTotal">0</span></div>
+            <div class="sub muted">Present / Total marked</div>
+          </div>
+          <div class="card">
+            <div class="title">Open reports</div>
+            <div class="value" id="dashReports">0</div>
+            <div class="sub muted">Pending review</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="section">
+            <h3>Recent activity</h3>
+            <table>
+              <thead><tr><th>Time</th><th>Item</th><th>User</th><th>Status</th></tr></thead>
+              <tbody id="activityLog">
+                <!-- Filled by JS -->
+              </tbody>
+            </table>
+          </div>
+          <div class="section">
+            <h3>Quick actions</h3>
+            <div class="row" style="margin-bottom:10px">
+              <button class="btn primary" data-goto="students">➕ Add student</button>
+              <button class="btn" data-goto="attendance">🗓️ Mark attendance</button>
+              <button class="btn" data-goto="teachers">👩‍🏫 Add teacher</button>
+              <button class="btn" data-goto="reports">📑 Generate report</button>
+            </div>
+            <p class="muted">Use quick actions to jump straight into common tasks.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Students -->
+      <section class="panel" id="students">
+        <div class="grid-2">
+          <div class="section">
+            <h3>Add student</h3>
+            <div class="row">
+              <div class="field">
+                <label>First name</label>
+                <input id="stFirst" placeholder="e.g., Aisha" />
+              </div>
+              <div class="field">
+                <label>Last name</label>
+                <input id="stLast" placeholder="e.g., Shaikh" />
+              </div>
+              <div class="field">
+                <label>Admission no.</label>
+                <input id="stAdm" placeholder="e.g., AITS-2025-0012" />
+              </div>
+              <div class="field">
+                <label>Class</label>
+                <select id="stClass">
+                  <option>Nursery</option><option>KG</option>
+                  <option>Grade 1</option><option>Grade 2</option>
+                  <option>Grade 3</option><option>Grade 4</option>
+                  <option>Grade 5</option><option>Grade 6</option>
+                  <option>Grade 7</option><option>Grade 8</option>
+                  <option>Grade 9</option><option>Grade 10</option>
+                  <option>Grade 11</option><option>Grade 12</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Section</label>
+                <select id="stSection">
+                  <option>A</option><option>B</option><option>C</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Date of birth</label>
+                <input id="stDob" type="date" />
+              </div>
+              <div class="field">
+                <label>Guardian name</label>
+                <input id="stGuardian" placeholder="e.g., Mr. Shaikh" />
+              </div>
+              <div class="field">
+                <label>Contact</label>
+                <input id="stPhone" placeholder="+91 98xxxxxx" />
+              </div>
+              <div class="field" style="flex-basis:100%">
+                <label>Address</label>
+                <textarea id="stAddr" rows="2" placeholder="Street, City, State"></textarea>
+              </div>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn primary" id="addStudentBtn">➕ Add student</button>
+              <button class="btn" id="resetStudentBtn">↺ Reset</button>
+            </div>
+            <p class="foot">Tip: Admission no. should be unique per academic year.</p>
+          </div>
+          <div class="section">
+            <h3>Students list</h3>
+            <div class="row" style="margin-bottom:8px">
+              <div class="field">
+                <label>Filter by class</label>
+                <select id="filterClass"><option>All</option></select>
+              </div>
+              <div class="field">
+                <label>Search</label>
+                <input id="filterSearch" placeholder="Type name or admission no." />
+              </div>
+            </div>
+            
+            <table>
+              <thead>
+                <tr>
+                  <th>Admission</th><th>Name</th><th>Class</th><th>Section</th><th>Guardian</th><th>Phone</th>
+                </tr>
+              </thead>
+              <tbody id="studentsTable">
+                <!-- Rows -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Attendance -->
+      <section class="panel" id="attendance">
+        <div class="section">
+          <h3>Mark attendance</h3>
+          <div class="row" style="margin-bottom:8px">
+            <div class="field">
+              <label>Date</label>
+              <input type="date" id="attDate" />
+            </div>
+            <div class="field">
+              <label>Class</label>
+              <select id="attClass"></select>
+            </div>
+            <div class="field">
+              <label>Section</label>
+              <select id="attSection"><option>A</option><option>B</option><option>C</option></select>
+            </div>
+            <div class="field">
+              <label>Session</label>
+              <select id="attSession"><option>Morning</option><option>Afternoon</option></select>
+            </div>
+            <div class="field">
+              <label>Subject</label>
+              <select id="attSubject"><option>General</option><option>Mathematics</option><option>Science</option><option>English</option><option>Social Studies</option></select>
+            </div>
+          </div>
+          <div class="row" style="margin-bottom:8px">
+            <button class="btn" id="loadRosterBtn">📥 Load roster</button>
+            <button class="btn primary" id="saveAttendanceBtn">✅ Save attendance</button>
+            <span class="chip">Present: <strong id="presentCount">0</strong></span>
+            <span class="chip">Absent: <strong id="absentCount">0</strong></span>
+          </div>
+          <table>
+            <thead><tr><th>#</th><th>Admission</th><th>Name</th><th>Status</th><th>Remark</th></tr></thead>
+            <tbody id="attendanceTable"></tbody>
+          </table>
+        </div>
+      </section>
+      <!-- Teachers -->
+      <section class="panel" id="teachers">
+        <div class="grid-2">
+          <div class="section">
+            <h3>Add teacher</h3>
+            <div class="row">
+              <div class="field">
+                <label>First name</label>
+                <input id="tFirst" placeholder="e.g., Rohan" />
+              </div>
+              <div class="field">
+                <label>Last name</label>
+                <input id="tLast" placeholder="e.g., Desai" />
+              </div>
+              <div class="field">
+                <label>Staff ID</label>
+                <input id="tId" placeholder="e.g., AITS-T-102" />
+              </div>
+              <div class="field">
+                <label>Primary subject</label>
+                <select id="tSubject">
+                  <option>Mathematics</option><option>Science</option><option>English</option>
+                  <option>Social Studies</option><option>Hindi</option><option>Marathi</option>
+                  <option>Computer Science</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Phone</label>
+                <input id="tPhone" placeholder="+91 9xxxxxxxxx" />
+              </div>
+              <div class="field">
+                <label>Email</label>
+                <input id="tEmail" placeholder="name@school.edu" />
+              </div>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn primary" id="addTeacherBtn">➕ Add teacher</button>
+              <button class="btn" id="resetTeacherBtn">↺ Reset</button>
+            </div>
+          </div>
+          
+          <div class="section">
+            <h3>Teachers directory</h3>
+            <table>
+              <thead><tr><th>Staff ID</th><th>Name</th><th>Subject</th><th>Phone</th><th>Email</th></tr></thead>
+              <tbody id="teachersTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+      
+      <!-- Billing & Collection -->
+      <section class="panel" id="billing">
+        <div class="grid-2">
+          <div class="section">
+            <h3>Record fee payment</h3>
+            <div class="row">
+              <div class="field">
+                <label>Student Admission No.</label>
+                <input id="feeAdmNo" placeholder="e.g., AITS-2025-0012" />
+              </div>
+              <div class="field">
+                <label>Fee Type</label>
+                <select id="feeType">
+                  <option>Term Fee</option>
+                  <option>Tuition Fee</option>
+                  <option>Exam Fee</option>
+                  <option>Library Fee</option>
+                  <option>Bus Fee</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Amount</label>
+                <input id="feeAmount" type="number" placeholder="e.g., 5000" />
+              </div>
+              <div class="field">
+                <label>Date Paid</label>
+                <input id="feeDate" type="date" />
+              </div>
+              <div class="field">
+                <label>Payment Method</label>
+                <select id="feeMethod">
+                  <option>Cash</option>
+                  <option>Online Transfer</option>
+                  <option>Cheque</option>
+                </select>
+              </div>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn primary" id="recordFeeBtn">✅ Record Payment</button>
+              <button class="btn" id="clearFeeBtn">↺ Clear Form</button>
+            </div>
+          </div>
+          <div class="section">
+            <h3>Student Fee Records</h3>
+            <div class="row" style="margin-bottom:8px">
+              <div class="field">
+                <label>Filter by class</label>
+                <select id="feeFilterClass"><option>All</option></select>
+              </div>
+              <div class="field">
+                <label>Search</label>
+                <input id="feeFilterSearch" placeholder="Type name or admission no." />
+              </div>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Admission</th><th>Name</th><th>Total Fees</th><th>Amount Paid</th><th>Pending</th>
+                </tr>
+              </thead>
+              <tbody id="feeSummaryTable">
+                <!-- Data will be populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="section" style="margin-top:12px">
+          <h3>Detailed Fee History</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Admission</th><th>Fee Type</th><th>Amount</th><th>Date Paid</th><th>Method</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="feeHistoryTable">
+              <!-- Data will be populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Notes & Homework -->
+      <section class="panel" id="notes">
+        <div class="grid-2">
+          <div class="section">
+            <h3>Assign Notes & Homework</h3>
+            <div class="row">
+              <div class="field">
+                <label>Title</label>
+                <input id="noteTitle" placeholder="e.g., Maths Chapter 3" />
+              </div>
+              <div class="field">
+                <label>Class</label>
+                <select id="noteClass"></select>
+              </div>
+              <div class="field">
+                <label>Section</label>
+                <select id="noteSection"><option>A</option><option>B</option><option>C</option></select>
+              </div>
+              <div class="field">
+                <label>Due Date</label>
+                <input id="noteDueDate" type="date" />
+              </div>
+              <div class="field" style="flex-basis:100%">
+                <label>Content</label>
+                <textarea id="noteContent" rows="4" placeholder="Type notes or homework details here..."></textarea>
+              </div>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn primary" id="assignNoteBtn">📝 Assign Task</button>
+              <button class="btn" id="clearNoteBtn">↺ Clear Form</button>
+            </div>
+          </div>
+          <div class="section">
+            <h3>Assigned Notes & Homework</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th><th>Class</th><th>Section</th><th>Title</th><th>Due Date</th><th>Assigned By</th>
+                </tr>
+              </thead>
+              <tbody id="notesTable">
+                <!-- Data will be populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Progress Report -->
+      <section class="panel" id="progress">
+        <div class="grid-2">
+          <div class="section">
+            <h3>Record Student Progress</h3>
+            <div class="row">
+              <div class="field">
+                <label>Student Admission No.</label>
+                <input id="progressAdmNo" placeholder="e.g., AITS-2025-0012" />
+              </div>
+              <div class="field">
+                <label>Subject</label>
+                <select id="progressSubject"></select>
+              </div>
+              <div class="field">
+                <label>Date</label>
+                <input id="progressDate" type="date" />
+              </div>
+              <div class="field">
+                <label>Grade/Score</label>
+                <input id="progressGrade" placeholder="e.g., A+ or 95/100" />
+              </div>
+              <div class="field" style="flex-basis:100%">
+                <label>Teacher's Remark</label>
+                <textarea id="progressRemark" rows="2" placeholder="Write a brief remark about the student's progress..."></textarea>
+              </div>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn primary" id="recordProgressBtn">📈 Record Progress</button>
+              <button class="btn" id="clearProgressBtn">↺ Clear Form</button>
+            </div>
+          </div>
+          <div class="section">
+            <h3>Student's Progress Report</h3>
+            <div class="row" style="margin-bottom:8px">
+              <div class="field">
+                <label>View Report for</label>
+                <input id="viewProgressAdmNo" placeholder="Admission No." />
+              </div>
+              <button class="btn" id="loadProgressBtn">Load Report</button>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th><th>Subject</th><th>Grade/Score</th><th>Remark</th>
+                </tr>
+              </thead>
+              <tbody id="progressTable">
+                <!-- Data will be populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+      
+      <!-- Parents Portal -->
+      <section class="panel" id="parents">
+        <div class="grid-2" style="grid-template-columns:1fr; margin-top:12px;">
+  <div class="section">
+    <h3>Progress Report</h3>
+    ...
+  </div>
+  <div class="section">
+    <h3>Notes & Homework</h3>
+    ...
+  </div>
+</div>
+<div class="section" style="margin-top:12px">
+  <h3>Bus Arrival Predictions</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Stop</th><th>ETA (minutes)</th>
+      </tr>
+    </thead>
+    <tbody id="busPredictionTable">
+      <tr><td colspan="2" class="muted">No predictions yet. Enter bus details.</td></tr>
+    </tbody>
+  </table>
+</div>
+        <div class="grid-2">
+          <div class="section">
+            <h3>Parents Portal Login</h3>
+            <div class="row">
+              <div class="field" style="flex-basis:100%;">
+                <label>Child's Admission No.</label>
+                <input id="parentAdmNo" placeholder="e.g., AITS-2025-0012" />
+              </div>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn primary" id="viewChildDataBtn">🔓 View My Child's Data</button>
+              <button class="btn" id="clearParentsFormBtn">↺ Clear</button>
+            </div>
+          </div>
+          <div class="section" id="childInfoSection" style="display:none;">
+            <h3><span id="childName"></span>'s Dashboard</h3>
+            <div class="cards" style="margin-bottom:12px; grid-template-columns:1fr 1fr;">
+              <div class="card">
+                <div class="title">Attendance Rate</div>
+                <div class="value" id="childAttendanceRate">0%</div>
+                <div class="sub muted" id="childAttendanceStatus"></div>
+              </div>
+              <div class="card">
+                <div class="title">Fee Status</div>
+                <div class="value" id="childFeeStatus"></div>
+                <div class="sub muted">Pending / Total</div>
+              </div>
+            </div>
+            <div class="grid-2" style="grid-template-columns:1fr; margin-top:12px;">
+              <div class="section">
+                <h3>Progress Report</h3>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th><th>Subject</th><th>Grade/Score</th><th>Remark</th>
+                    </tr>
+                  </thead>
+                  <tbody id="parentProgressTable">
+                    <!-- Data will be populated by JS -->
+                  </tbody>
+                </table>
+              </div>
+              <div class="section">
+                <h3>Notes & Homework</h3>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date Assigned</th><th>Title</th><th>Due Date</th>
+                    </tr>
+                  </thead>
+                  <tbody id="parentNotesTable">
+                    <!-- Data will be populated by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="section" id="parentsPlaceholder">
+            <h3>Welcome to Parents Portal</h3>
+            <p>Please enter your child's Admission Number to view their latest progress report, attendance, and fee status. This portal provides a quick and easy way to stay updated on your child's academic journey.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Reports -->
+      <section class="panel" id="reports">
+        <div class="grid-2">
+          <div class="section">
+            <h3>Generate report</h3>
+            <div class="row">
+              <div class="field">
+                <label>Report type</label>
+                <select id="repType">
+                  <option>Attendance summary</option>
+                  <option>Class-wise strength</option>
+                  <option>Teacher workload</option>
+                  <option>Student directory</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Class</label>
+                <select id="repClass"><option>All</option></select>
+              </div>
+              <div class="field">
+                <label>From</label>
+                <input type="date" id="repFrom" />
+              </div>
+              <div class="field">
+                <label>To</label>
+                <input type="date" id="repTo" />
+              </div>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn primary" id="genReportBtn">📑 Generate</button>
+              <button class="btn" id="exportCsvBtn">⬇️ Export CSV</button>
+              <button class="btn" id="printBtn">🖨️ Print</button>
+            </div>
+          </div>
+          <div class="section">
+            <h3>Report preview</h3>
+            <table>
+              <thead id="reportHead"><tr><th>Field</th><th>Value</th></tr></thead>
+              <tbody id="reportBody">
+                <tr><td class="muted" colspan="2">Generate a report to preview results here.</td></tr>
+              </tbody>
+            </table>
+            <p class="foot">Note: This demo uses in-memory data. Integrate with your backend for real records.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section class="panel" id="settings">
+        <div class="section">
+          <h3>System settings</h3>
+          <div class="row">
+            <div class="field">
+              <label>School name</label>
+              <input id="schName" value="AITS SchoolEdge" />
+            </div>
+            <div class="field">
+              <label>Academic year</label>
+              <input id="schYear" value="2025–26" />
+            </div>
+            <div class="field">
+              <label>Theme</label>
+              <select id="themeSelect">
+                <option selected>Yellow / White</option>
+                <option>High contrast</option>
+                <option>Warm sand</option>
+              </select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn primary" id="saveSettingsBtn">💾 Save</button>
+            <span class="chip">Changes are local to this browser</span>
+          </div>
+        </div>
+      </section>
+      <!-- Bus Tracking -->
+<!-- Gantt Chart Bus Tracking Section -->
+<section class="panel" id="busTracking">
+  <div class="grid-2">
+    <div class="section">
+      <h3>Track Bus</h3>
+      <div class="row">
+        <div class="field">
+          <label>Bus Number</label>
+          <input id="busNumber" placeholder="e.g., MH-12-AB-1234" />
+        </div>
+        <div class="field">
+          <label>Route</label>
+          <input id="busRoute" placeholder="e.g., Route 5" />
+        </div>
+        <div class="field">
+          <label>Driver Name</label>
+          <input id="busDriver" placeholder="e.g., Mr. Pawar" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn primary" id="trackBusBtn">🚌💨 Track Bus</button>
+        <button class="btn" id="resetBusFormBtn">↺ Reset</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Bus Tracking Gantt Chart</h3>
+      <canvas id="busChart" height="220"></canvas>
+    </div>
+  </div>
+</section>
+    </main>
+  </div>
+
+  <script>
+    const store = {
+      students: [],
+      teachers: [],
+      attendance: {},
+      activity: [],
+      reportsOpen: 0,
+      fees: [],
+      notes: [],
+      progress: []
+    };
+
+    // Helpers
+    const $ = (q,ctx=document)=>ctx.querySelector(q);
+    const $$ = (q,ctx=document)=>Array.from(ctx.querySelectorAll(q));
+    const byId = id => document.getElementById(id);
+    const todayISO = ()=>new Date().toISOString().slice(0,10);
+
+    function updateToday(){
+      const d = new Date();
+      const opts = {weekday:'short', day:'2-digit', month:'short', year:'numeric'};
+      byId('todayStr').textContent = d.toLocaleDateString(undefined, opts);
+      byId('attDate').value = todayISO();
+      byId('repFrom').value = todayISO();
+      byId('repTo').value = todayISO();
+      byId('feeDate').value = todayISO();
+      byId('noteDueDate').value = todayISO();
+      byId('progressDate').value = todayISO();
+    }
+
+    // Navigation
+    function setActive(panelId){
+      $$('.panel').forEach(p=>p.classList.toggle('active', p.id===panelId));
+      $$('#nav .nav-item').forEach(n=>n.classList.toggle('active', n.dataset.target===panelId));
+      if(panelId === 'billing') {
+        renderFeeSummary();
+        renderFeeHistory();
+      } else if (panelId === 'notes') {
+        renderNotes();
+      } else if (panelId === 'parents') {
+        // Hide child info section when loading parents portal
+        byId('childInfoSection').style.display = 'none';
+        byId('parentsPlaceholder').style.display = 'block';
+        byId('parentAdmNo').value = '';
+      }
+    }
+    $('#nav').addEventListener('click', e=>{
+      const it = e.target.closest('.nav-item');
+      if(!it) return;
+      setActive(it.dataset.target);
+    });
+    $$('#dashboard .section button[data-goto]').forEach(b=>{
+      b.addEventListener('click', ()=>setActive(b.getAttribute('data-goto')));
+    });
+
+    // Seed classes in selects
+    const classes = ["Nursery","KG","Grade 1","Grade 2","Grade 3","Grade 4","Grade 5","Grade 6","Grade 7","Grade 8","Grade 9","Grade 10","Grade 11","Grade 12"];
+    const subjects = ["Mathematics", "Science", "English", "Social Studies", "Hindi", "Marathi", "Computer Science", "General"];
+    
+    function populateClassSelect(sel){
+      sel.innerHTML = '';
+      classes.forEach(c=>{
+        const o = document.createElement('option');
+        o.textContent = c; sel.appendChild(o);
+      });
+    }
+
+    function populateSubjectSelect(sel) {
+      sel.innerHTML = '';
+      subjects.forEach(c => {
+        const o = document.createElement('option');
+        o.textContent = c; sel.appendChild(o);
+      });
+    }
+
+    populateClassSelect(byId('stClass'));
+    populateClassSelect(byId('attClass'));
+    populateClassSelect(byId('noteClass'));
+    populateSubjectSelect(byId('attSubject'));
+    populateSubjectSelect(byId('progressSubject'));
+    
+    // Filters with "All"
+    const filterClass = byId('filterClass');
+    filterClass.innerHTML = '<option>All</option>' + classes.map(c=>`<option>${c}</option>`).join('');
+    const repClass = byId('repClass');
+    repClass.innerHTML = '<option>All</option>' + classes.map(c=>`<option>${c}</option>`).join('');
+    const feeFilterClass = byId('feeFilterClass');
+    feeFilterClass.innerHTML = '<option>All</option>' + classes.map(c=>`<option>${c}</option>`).join('');
+
+    // Students
+    function renderStudents(){
+      const tbody = byId('studentsTable');
+      const q = byId('filterSearch').value.toLowerCase();
+      const cls = filterClass.value;
+      tbody.innerHTML = '';
+      let i=0;
+      store.students
+        .filter(s => (cls==='All'||s.class===cls) && (
+          s.first.toLowerCase().includes(q) || s.last.toLowerCase().includes(q) || s.adm.toLowerCase().includes(q)
+        ))
+        .forEach(s=>{
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${s.adm}</td>
+            <td>${s.first} ${s.last}</td>
+            <td>${s.class}</td>
+            <td>${s.section}</td>
+            <td>${s.guardian||'-'}</td>
+            <td>${s.phone||'-'}</td>
+          `;
+          tbody.appendChild(tr);
+          i++;
+        });
+      byId('dashStudents').textContent = store.students.length;
+      logActivity(i ? 'Viewed students' : 'Students list updated');
+    }
+
+    byId('addStudentBtn').addEventListener('click', ()=>{
+      const s = {
+        first: byId('stFirst').value.trim(),
+        last: byId('stLast').value.trim(),
+        adm: byId('stAdm').value.trim(),
+        class: byId('stClass').value,
+        section: byId('stSection').value,
+        dob: byId('stDob').value,
+        guardian: byId('stGuardian').value.trim(),
+        phone: byId('stPhone').value.trim(),
+        addr: byId('stAddr').value.trim()
+      };
+      if(!s.first || !s.last || !s.adm){ alert('Please fill First, Last and Admission no.'); return; }
+      if(store.students.some(x=>x.adm===s.adm)){ alert('Admission no. already exists.'); return; }
+      store.students.push(s);
+      renderStudents();
+      addRosterOption(s.class);
+      logActivity(`Added student ${s.first} ${s.last}`, 'ok');
+      clearStudentForm();
+    });
+
+    function clearStudentForm(){
+      ['stFirst','stLast','stAdm','stDob','stGuardian','stPhone','stAddr'].forEach(id=>byId(id).value='');
+      byId('stClass').value = 'Nursery';
+      byId('stSection').value = 'A';
+    }
+    byId('resetStudentBtn').addEventListener('click', clearStudentForm);
+    byId('filterSearch').addEventListener('input', renderStudents);
+    filterClass.addEventListener('change', renderStudents);
+
+    // Teachers
+    function renderTeachers(){
+      const tbody = byId('teachersTable');
+      tbody.innerHTML = '';
+      store.teachers.forEach(t=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${t.id}</td>
+          <td>${t.first} ${t.last}</td>
+          <td>${t.subject}</td>
+          <td>${t.phone||'-'}</td>
+          <td>${t.email||'-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      byId('dashTeachers').textContent = store.teachers.length;
+    }
+    byId('addTeacherBtn').addEventListener('click', ()=>{
+      const t = {
+        first: byId('tFirst').value.trim(),
+        last: byId('tLast').value.trim(),
+        id: byId('tId').value.trim(),
+        subject: byId('tSubject').value,
+        phone: byId('tPhone').value.trim(),
+        email: byId('tEmail').value.trim()
+      };
+      if(!t.first || !t.last || !t.id){ alert('Please fill First, Last and Staff ID.'); return; }
+      if(store.teachers.some(x=>x.id===t.id)){ alert('Staff ID already exists.'); return; }
+      store.teachers.push(t);
+      renderTeachers();
+      logActivity(`Added teacher ${t.first} ${t.last}`, 'ok');
+      ['tFirst','tLast','tId','tPhone','tEmail'].forEach(id=>byId(id).value='');
+      byId('tSubject').selectedIndex = 0;
+    });
+    byId('resetTeacherBtn').addEventListener('click', ()=>{
+      ['tFirst','tLast','tId','tPhone','tEmail'].forEach(id=>byId(id).value='');
+      byId('tSubject').selectedIndex = 0;
+    });
+
+    // Attendance
+    function rosterKey(){
+      const key = [
+        byId('attDate').value || todayISO(),
+        byId('attClass').value,
+        byId('attSection').value,
+        byId('attSession').value
+      ].join('|');
+      return key;
+    }
+    function loadRoster(){
+      const cls = byId('attClass').value;
+      const sec = byId('attSection').value;
+      const list = store.students.filter(s => s.class===cls && s.section===sec);
+      const key = rosterKey();
+      // If previously saved, use it; otherwise create present by default
+      const existing = store.attendance[key] || list.map(s=>({
+        adm:s.adm, name:`${s.first} ${s.last}`, status:'Present', remark:''
+      }));
+      store.attendance[key] = existing;
+      renderAttendance(key);
+      logActivity(`Loaded roster ${cls}-${sec}`);
+    }
+    function renderAttendance(key){
+      const tbody = byId('attendanceTable');
+      const rows = store.attendance[key] || [];
+      tbody.innerHTML = '';
+      let present=0, absent=0;
+      rows.forEach((r,idx)=>{
+        const tr = document.createElement('tr');
+        const statusId = `attStatus_${idx}`;
+        const remarkId = `attRemark_${idx}`;
+        tr.innerHTML = `
+          <td>${idx+1}</td>
+          <td>${r.adm}</td>
+          <td>${r.name}</td>
+          <td>
+            <select id="${statusId}">
+              <option ${r.status==='Present'?'selected':''}>Present</option>
+              <option ${r.status==='Absent'?'selected':''}>Absent</option>
+              <option ${r.status==='Late'?'selected':''}>Late</option>
+              <option ${r.status==='Excused'?'selected':''}>Excused</option>
+            </select>
+          </td>
+          <td><input id="${remarkId}" placeholder="Optional remark" value="${r.remark||''}"/></td>
+        `;
+        tbody.appendChild(tr);
+        if(r.status==='Present') present++;
+        if(r.status==='Absent') absent++;
+      });
+      byId('presentCount').textContent = present;
+      byId('absentCount').textContent = absent;
+      byId('dashAttPresent').textContent = present;
+      byId('dashAttTotal').textContent = present+absent;
+      // Attach listeners
+      rows.forEach((r,idx)=>{
+        byId(`attStatus_${idx}`).addEventListener('change', (e)=>{
+          r.status = e.target.value;
+          renderAttendance(key); // recompute counts quickly
+        });
+        byId(`attRemark_${idx}`).addEventListener('input', (e)=>{
+          r.remark = e.target.value;
+        });
+      });
+    }
+    function addRosterOption(cls){
+      // ensure class is present in filters if new (already seeded)
+      // no-op, kept for extensibility
+      return;
+    }
+    byId('loadRosterBtn').addEventListener('click', loadRoster);
+    byId('saveAttendanceBtn').addEventListener('click', ()=>{
+      const key = rosterKey();
+      if(!store.attendance[key] || !store.attendance[key].length){
+        alert('Load roster first.'); return;
+      }
+      logActivity('Attendance saved', 'ok');
+      alert('Attendance saved for '+key.replaceAll('|',' · '));
+    });
+    
+    // Billing & Collection
+    function renderFeeSummary() {
+      const tbody = byId('feeSummaryTable');
+      const q = byId('feeFilterSearch').value.toLowerCase();
+      const cls = byId('feeFilterClass').value;
+      tbody.innerHTML = '';
+
+      const feeSummary = {};
+      store.students.forEach(s => {
+        const studentFees = store.fees.filter(f => f.adm === s.adm);
+        const totalPaid = studentFees.reduce((sum, f) => sum + f.amount, 0);
+        const totalFees = 20000; // Example: assuming a base fee
+        const pending = totalFees - totalPaid;
+        feeSummary[s.adm] = {
+          name: `${s.first} ${s.last}`,
+          class: s.class,
+          totalFees,
+          totalPaid,
+          pending
+        };
+      });
+
+      Object.entries(feeSummary)
+        .filter(([adm, data]) => (cls==='All'||data.class===cls) && (data.name.toLowerCase().includes(q) || adm.toLowerCase().includes(q)))
+        .forEach(([adm, data]) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${adm}</td>
+            <td>${data.name}</td>
+            <td>₹${data.totalFees.toFixed(2)}</td>
+            <td>₹${data.totalPaid.toFixed(2)}</td>
+            <td style="color:${data.pending > 0 ? 'var(--danger)' : 'var(--success)'}">₹${data.pending.toFixed(2)}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+    }
+    
+    function renderFeeHistory() {
+      const tbody = byId('feeHistoryTable');
+      tbody.innerHTML = '';
+      store.fees.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach(f => {
+        const student = store.students.find(s => s.adm === f.adm);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${f.adm}</td>
+          <td>${f.type}</td>
+          <td>₹${f.amount.toFixed(2)}</td>
+          <td>${f.date}</td>
+          <td>${f.method}</td>
+          <td><span class="status ok">PAID</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    byId('recordFeeBtn').addEventListener('click', () => {
+      const adm = byId('feeAdmNo').value.trim();
+      const student = store.students.find(s => s.adm === adm);
+      if(!student) { alert('Student with this Admission No. not found.'); return; }
+      const fee = {
+        adm,
+        type: byId('feeType').value,
+        amount: parseFloat(byId('feeAmount').value),
+        date: byId('feeDate').value,
+        method: byId('feeMethod').value
+      };
+      if(isNaN(fee.amount) || fee.amount <= 0) { alert('Please enter a valid amount.'); return; }
+      store.fees.push(fee);
+      renderFeeSummary();
+      renderFeeHistory();
+      logActivity(`Recorded ₹${fee.amount} payment for ${student.first} ${student.last}`, 'ok');
+      clearFeeForm();
+    });
+
+    function clearFeeForm() {
+      byId('feeAdmNo').value = '';
+      byId('feeAmount').value = '';
+      byId('feeType').value = 'Term Fee';
+      byId('feeDate').value = todayISO();
+      byId('feeMethod').value = 'Cash';
+    }
+    byId('clearFeeBtn').addEventListener('click', clearFeeForm);
+    byId('feeFilterClass').addEventListener('change', renderFeeSummary);
+    byId('feeFilterSearch').addEventListener('input', renderFeeSummary);
+
+    // Notes & Homework
+    function renderNotes() {
+      const tbody = byId('notesTable');
+      tbody.innerHTML = '';
+      store.notes.sort((a,b) => new Date(b.dateAssigned) - new Date(a.dateAssigned)).forEach(n => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${n.dateAssigned}</td>
+          <td>${n.class}</td>
+          <td>${n.section}</td>
+          <td>${n.title}</td>
+          <td>${n.dueDate}</td>
+          <td>${n.assignedBy}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    byId('assignNoteBtn').addEventListener('click', () => {
+      const teacher = store.teachers[0] || {first: 'System', last: 'Admin'};
+      const note = {
+        title: byId('noteTitle').value.trim(),
+        class: byId('noteClass').value,
+        section: byId('noteSection').value,
+        dueDate: byId('noteDueDate').value,
+        content: byId('noteContent').value.trim(),
+        dateAssigned: todayISO(),
+        assignedBy: `${teacher.first} ${teacher.last}`
+      };
+      if(!note.title || !note.content) { alert('Please fill in a title and content.'); return; }
+      store.notes.push(note);
+      renderNotes();
+      logActivity(`Assigned new task: ${note.title}`, 'ok');
+      clearNoteForm();
+    });
+
+    function clearNoteForm() {
+      byId('noteTitle').value = '';
+      byId('noteContent').value = '';
+      byId('noteClass').value = classes[0];
+      byId('noteSection').value = 'A';
+      byId('noteDueDate').value = todayISO();
+    }
+    byId('clearNoteBtn').addEventListener('click', clearNoteForm);
+
+    // Progress Report
+    function renderProgressReport(adm) {
+      const tbody = byId('progressTable');
+      tbody.innerHTML = '';
+      const studentProgress = store.progress.filter(p => p.adm === adm);
+      if (studentProgress.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="muted">No progress data found for this student.</td></tr>`;
+        return;
+      }
+      studentProgress.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${p.date}</td>
+          <td>${p.subject}</td>
+          <td>${p.grade}</td>
+          <td>${p.remark}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    byId('recordProgressBtn').addEventListener('click', () => {
+      const adm = byId('progressAdmNo').value.trim();
+      const student = store.students.find(s => s.adm === adm);
+      if(!student) { alert('Student with this Admission No. not found.'); return; }
+      const progress = {
+        adm,
+        subject: byId('progressSubject').value,
+        date: byId('progressDate').value,
+        grade: byId('progressGrade').value.trim(),
+        remark: byId('progressRemark').value.trim()
+      };
+      if(!progress.grade || !progress.remark) { alert('Please enter a grade and remark.'); return; }
+      store.progress.push(progress);
+      renderProgressReport(adm);
+      logActivity(`Recorded progress for ${student.first} ${student.last}`, 'ok');
+      clearProgressForm();
+    });
+
+    byId('loadProgressBtn').addEventListener('click', () => {
+      const adm = byId('viewProgressAdmNo').value.trim();
+      if(!adm) { alert('Please enter an Admission No. to view the report.'); return; }
+      renderProgressReport(adm);
+    });
+
+    function clearProgressForm() {
+      byId('progressAdmNo').value = '';
+      byId('progressGrade').value = '';
+      byId('progressRemark').value = '';
+      byId('progressSubject').value = subjects[0];
+      byId('progressDate').value = todayISO();
+    }
+    byId('clearProgressBtn').addEventListener('click', clearProgressForm);
+
+    // Parents Portal
+    byId('viewChildDataBtn').addEventListener('click', () => {
+      const adm = byId('parentAdmNo').value.trim();
+      const student = store.students.find(s => s.adm === adm);
+      
+      if (!student) {
+        alert('Child not found. Please check the Admission Number.');
+        byId('childInfoSection').style.display = 'none';
+        byId('parentsPlaceholder').style.display = 'block';
+        return;
+      }
+
+      // Show the parent portal dashboard and hide the placeholder
+      byId('childInfoSection').style.display = 'block';
+      byId('parentsPlaceholder').style.display = 'none';
+      byId('childName').textContent = `${student.first} ${student.last}`;
+      
+      // Render Progress Report
+      const parentProgressTable = byId('parentProgressTable');
+      parentProgressTable.innerHTML = '';
+      const childProgress = store.progress.filter(p => p.adm === adm);
+      if (childProgress.length > 0) {
+        childProgress.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(p => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${p.date}</td><td>${p.subject}</td><td>${p.grade}</td><td>${p.remark}</td>`;
+          parentProgressTable.appendChild(tr);
+        });
+      } else {
+        parentProgressTable.innerHTML = `<tr><td colspan="4" class="muted">No progress data recorded yet.</td></tr>`;
+      }
+      
+      // Render Notes & Homework
+      const parentNotesTable = byId('parentNotesTable');
+      parentNotesTable.innerHTML = '';
+      const childNotes = store.notes.filter(n => n.class === student.class && n.section === student.section);
+      if (childNotes.length > 0) {
+        childNotes.sort((a,b) => new Date(b.dateAssigned) - new Date(a.dateAssigned)).forEach(n => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${n.dateAssigned}</td><td>${n.title}</td><td>${n.dueDate}</td>`;
+          parentNotesTable.appendChild(tr);
+        });
+      } else {
+        parentNotesTable.innerHTML = `<tr><td colspan="3" class="muted">No notes or homework assigned yet.</td></tr>`;
+      }
+      
+      // Calculate and display attendance rate
+      const attendanceRecords = Object.values(store.attendance)
+        .flat()
+        .filter(r => r.adm === adm);
+      const totalDays = attendanceRecords.length;
+      const presentDays = attendanceRecords.filter(r => r.status === 'Present').length;
+      const attendanceRate = totalDays > 0 ? (presentDays / totalDays * 100).toFixed(1) : 0;
+      byId('childAttendanceRate').textContent = `${attendanceRate}%`;
+      byId('childAttendanceStatus').textContent = `${presentDays} / ${totalDays} days attended`;
+      
+      // Calculate and display fee status
+      const studentFees = store.fees.filter(f => f.adm === adm);
+      const totalPaid = studentFees.reduce((sum, f) => sum + f.amount, 0);
+      const totalFees = 20000;
+      const pending = totalFees - totalPaid;
+      byId('childFeeStatus').textContent = `₹${pending.toFixed(2)} pending`;
+      byId('childFeeStatus').style.color = pending > 0 ? 'var(--danger)' : 'var(--success)';
+      
+      logActivity(`Parent viewed data for ${student.first} ${student.last}`, 'info');
+    });
+
+    byId('clearParentsFormBtn').addEventListener('click', () => {
+      byId('parentAdmNo').value = '';
+      byId('childInfoSection').style.display = 'none';
+      byId('parentsPlaceholder').style.display = 'block';
+    });
+
+    // Reports
+    byId('genReportBtn').addEventListener('click', ()=>{
+      const type = byId('repType').value;
+      const cls = byId('repClass').value;
+      const from = byId('repFrom').value;
+      const to = byId('repTo').value;
+      const head = byId('reportHead');
+      const body = byId('reportBody');
+      head.innerHTML = '';
+      body.innerHTML = '';
+
+      if(type==='Student directory'){
+        head.innerHTML = '<tr><th>Admission</th><th>Name</th><th>Class</th><th>Section</th></tr>';
+        (store.students.filter(s=> cls==='All' || s.class===cls)).forEach(s=>{
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${s.adm}</td><td>${s.first} ${s.last}</td><td>${s.class}</td><td>${s.section}</td>`;
+          body.appendChild(tr);
+        });
+      } else if(type==='Class-wise strength'){
+        head.innerHTML = '<tr><th>Class</th><th>Students</th></tr>';
+        const counts = {};
+        store.students.forEach(s=>{ counts[s.class]=(counts[s.class]||0)+1; });
+        (cls==='All'? classes: [cls]).forEach(c=>{
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${c}</td><td>${counts[c]||0}</td>`;
+          body.appendChild(tr);
+        });
+      } else if(type==='Teacher workload'){
+        head.innerHTML = '<tr><th>Teacher</th><th>Primary subject</th><th>Allocations</th></tr>';
+        store.teachers.forEach(t=>{
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${t.first} ${t.last}</td><td>${t.subject}</td><td>${Math.floor(Math.random()*18)+12} periods/week</td>`;
+          body.appendChild(tr);
+        });
+      } else { // Attendance summary
+        head.innerHTML = '<tr><th>Date</th><th>Class</th><th>Section</th><th>Present</th><th>Absent</th></tr>';
+        const rows = [];
+        Object.entries(store.attendance).forEach(([key,val])=>{
+          const [date, klass, sec] = key.split('|');
+          if((cls==='All' || klass===cls) && (!from || date>=from) && (!to || date<=to)){
+            const present = val.filter(r=>r.status==='Present').length;
+            const absent = val.filter(r=>r.status==='Absent').length;
+            rows.push({date, klass, sec, present, absent});
+          }
+        });
+        rows.sort((a,b)=> a.date.localeCompare(b.date));
+        rows.forEach(r=>{
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${r.date}</td><td>${r.klass}</td><td>${r.sec}</td><td>${r.present}</td><td>${r.absent}</td>`;
+          body.appendChild(tr);
+        });
+      }
+      store.reportsOpen = 1;
+      byId('dashReports').textContent = store.reportsOpen;
+      logActivity(`Generated report: ${type}`, 'ok');
+    });
+
+    byId('exportCsvBtn').addEventListener('click', ()=>{
+      const table = byId('reportBody').closest('table');
+      let csv = [];
+      table.querySelectorAll('tr').forEach(tr=>{
+        const cells = Array.from(tr.children).map(td => `"${(td.textContent||'').replace(/"/g,'""')}"`);
+        csv.push(cells.join(','));
+      });
+      const blob = new Blob([csv.join('\n')], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'report.csv'; a.click();
+      URL.revokeObjectURL(url);
+    });
+    byId('printBtn').addEventListener('click', ()=>window.print());
+
+    // Settings
+    byId('saveSettingsBtn').addEventListener('click', ()=>{
+      document.title = byId('schName').value + ' | School Management System';
+      alert('Settings saved locally.');
+    });
+
+    // Quick add menu
+    byId('quickAddBtn').addEventListener('click', ()=>{
+      const dest = prompt('Quick add: type "student" or "teacher"').trim().toLowerCase();
+      if(dest==='student'){ setActive('students'); byId('stFirst').focus(); }
+      else if(dest==='teacher'){ setActive('teachers'); byId('tFirst').focus(); }
+      else if(dest){ alert('Unknown option.'); }
+    });
+
+    // Activity log
+    function logActivity(msg, status='info'){
+      const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+      store.activity.unshift({time,msg,status});
+      renderActivity();
+    }
+    function renderActivity(){
+      const tbody = byId('activityLog');
+      tbody.innerHTML = '';
+      store.activity.slice(0,8).forEach(a=>{
+        const tr = document.createElement('tr');
+        const cls = a.status==='ok' ? 'ok' : a.status==='warn' ? 'warn' : (a.status==='err' ? 'err' : '');
+        tr.innerHTML = `
+          <td>${a.time}</td>
+          <td>${a.msg}</td>
+          <td>System</td>
+          <td><span class="status ${cls}">${a.status.toUpperCase()}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Initialize with a few demo entries
+    function seed(){
+      const demoStudents = [
+        {first:'Aisha', last:'Shaikh', adm:'AITS-2025-0012', class:'Grade 9', section:'A', dob:'2011-05-02', guardian:'Imran Shaikh', phone:'+91 98xxxxxxx1', addr:'Thane, MH'},
+        {first:'Vikram', last:'Patil', adm:'AITS-2025-0013', class:'Grade 9', section:'A', dob:'2011-02-12', guardian:'Meera Patil', phone:'+91 98xxxxxxx2', addr:'Thane, MH'},
+        {first:'Neha', last:'Kulkarni', adm:'AITS-2025-0014', class:'Grade 10', section:'B', dob:'2010-11-21', guardian:'Rahul Kulkarni', phone:'+91 98xxxxxxx3', addr:'Thane, MH'},
+        {first:'Sana', last:'Khan', adm:'AITS-2025-0015', class:'Grade 8', section:'C', dob:'2012-07-15', guardian:'Ali Khan', phone:'+91 98xxxxxxx4', addr:'Mumbai, MH'}
+      ];
+      const demoTeachers = [
+        {first:'Rohan', last:'Desai', id:'AITS-T-102', subject:'Mathematics', phone:'+91 9xxxxxxxx0', email:'rohan.desai@aits.edu'},
+        {first:'Meera', last:'Gadre', id:'AITS-T-103', subject:'Science', phone:'+91 9xxxxxxxx1', email:'meera.gadre@aits.edu'},
+        {first:'Priya', last:'Sharma', id:'AITS-T-104', subject:'English', phone:'+91 9xxxxxxxx2', email:'priya.sharma@aits.edu'}
+      ];
+      const demoFees = [
+        {adm:'AITS-2025-0012', type:'Term Fee', amount:10000, date:'2025-08-01', method:'Online Transfer'},
+        {adm:'AITS-2025-0013', type:'Tuition Fee', amount:5000, date:'2025-09-10', method:'Cash'}
+      ];
+      const demoNotes = [
+        {title: 'Science: The Solar System', class: 'Grade 9', section: 'A', dueDate: '2025-10-01', content: 'Read chapter 5 and answer questions 1-5.', dateAssigned: '2025-09-20', assignedBy: 'Meera Gadre'},
+        {title: 'Maths: Algebra Homework', class: 'Grade 10', section: 'B', dueDate: '2025-09-30', content: 'Complete exercises on page 45.', dateAssigned: '2025-09-21', assignedBy: 'Rohan Desai'}
+      ];
+      const demoProgress = [
+        {adm: 'AITS-2025-0012', subject: 'Mathematics', date: '2025-09-20', grade: '92/100', remark: 'Aisha is doing excellent in class and has a strong grasp of the concepts.'},
+        {adm: 'AITS-2025-0012', subject: 'Science', date: '2025-09-15', grade: 'A+', remark: 'Great effort and participation in the recent lab session.'},
+        {adm: 'AITS-2025-0013', subject: 'Science', date: '2025-09-15', grade: 'B-', remark: 'Needs to focus more on theoretical concepts.'},
+      ];
+      // Seed attendance data for demonstration purposes
+      const today = new Date();
+      const attendanceDates = [];
+      for (let i = 0; i < 20; i++) {
+        const d = new Date(today);
+        d.setDate(d.getDate() - i);
+        attendanceDates.push(d.toISOString().slice(0, 10));
+      }
+      demoStudents.forEach(student => {
+        attendanceDates.forEach(date => {
+          const isPresent = Math.random() > 0.1;
+          const status = isPresent ? 'Present' : 'Absent';
+          const key = `${date}|${student.class}|${student.section}|Morning`;
+          if (!store.attendance[key]) {
+            store.attendance[key] = [];
+          }
+          store.attendance[key].push({
+            adm: student.adm,
+            name: `${student.first} ${student.last}`,
+            status: status,
+            remark: ''
+          });
+        });
+      });
+      store.students.push(...demoStudents);
+      store.teachers.push(...demoTeachers);
+      store.fees.push(...demoFees);
+      store.notes.push(...demoNotes);
+      store.progress.push(...demoProgress);
+      renderStudents();
+      renderTeachers();
+      logActivity('System ready', 'ok');
+    }
+
+    // Dashboard counters update when attendance changes are rendered (already wired)
+    // Boot
+    updateToday();
+    seed();
+
+    // Save All button is a friendly no-op here
+    byId('saveAllBtn').addEventListener('click', ()=>alert('All changes are already saved in memory for this demo. Integrate a backend to persist.'));
+    // Bus Tracking
+let busChart;
+byId('trackBusBtn').addEventListener('click', () => {
+  const number = byId('busNumber').value.trim();
+  const route = byId('busRoute').value.trim();
+  const driver = byId('busDriver').value.trim();
+  if(!number || !route || !driver) { alert('Please fill in all fields'); return; }
+
+  // Demo data for stops
+  const stops = ["Stop 1","Stop 2","Stop 3","Stop 4","Stop 5"];
+  const times = stops.map(()=> Math.floor(Math.random()*15)+5); // 5–20 mins
+
+  const ctx = document.getElementById('busChart').getContext('2d');
+  if(busChart) busChart.destroy();
+  busChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: stops,
+      datasets: [{
+        label: `🚌💨 ${number} (${route})`,
+        data: times,
+        backgroundColor: 'rgba(255, 179, 0, 0.7)',
+        borderColor: 'rgba(255, 179, 0, 1)',
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: { 
+          beginAtZero: true, 
+          title: { display: true, text: "Minutes to next stop" } 
+        }
+      }
+    }
+  });
+
+  logActivity(`Tracking bus ${number} on ${route}`, 'info');
+});
+
+byId('resetBusFormBtn').addEventListener('click', () => {
+  ['busNumber','busRoute','busDriver'].forEach(id => byId(id).value='');
+  if(busChart) { busChart.destroy(); busChart = null; }
+});
+// Bus Arrival Predictions (Parents Portal)
+function renderBusPredictions(adm) {
+  const tbody = byId('busPredictionTable');
+  tbody.innerHTML = '';
+
+  // Demo: Random prediction times
+  const stops = ["School Gate", "Main Road", "Market", "Housing Society", "Final Stop"];
+  const times = stops.map(() => Math.floor(Math.random() * 10) + 5); // 5–15 mins
+
+  stops.forEach((stop, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${stop}</td><td>${times[i]} min</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// Hook into Parents Portal view
+byId('viewChildDataBtn').addEventListener('click', () => {
+  const adm = byId('parentAdmNo').value.trim();
+  const student = store.students.find(s => s.adm === adm);
+
+  if (!student) return; // already handled earlier
+
+  // Generate demo predictions for this child
+  renderBusPredictions(adm);
+});
+</script>
+</body>
+<script>
+  /**********************************
+ * Billing & Collection Functions *
+ **********************************/
+
+// Store all student fee records
+let feeRecords = {}; 
+// Structure: 
+// feeRecords[admNo] = { name: "", total: 0, paid: 0, history: [] }
+
+// Record a Fee Payment
+document.getElementById("recordFeeBtn").addEventListener("click", function () {
+  let admNo = document.getElementById("feeAdmNo").value.trim();
+  let feeType = document.getElementById("feeType").value;
+  let amount = parseFloat(document.getElementById("feeAmount").value);
+  let date = document.getElementById("feeDate").value;
+  let method = document.getElementById("feeMethod").value;
+
+  if (!admNo || !amount || !date) {
+    alert("Please fill all required fields (Admission No, Amount, Date).");
+    return;
+  }
+
+  // If student not in records yet, create entry
+  if (!feeRecords[admNo]) {
+    feeRecords[admNo] = {
+      name: "Unknown", // You can link this with student master later
+      total: 0,
+      paid: 0,
+      history: []
+    };
+  }
+
+  // Update records
+  feeRecords[admNo].total += amount;
+  feeRecords[admNo].paid += amount;
+  feeRecords[admNo].history.push({
+    type: feeType,
+    amount: amount,
+    date: date,
+    method: method,
+    status: "Paid"
+  });
+
+  // Refresh UI
+  renderFeeSummary();
+  renderFeeHistory();
+
+  // Reset form
+  document.getElementById("feeAdmNo").value = "";
+  document.getElementById("feeAmount").value = "";
+  document.getElementById("feeDate").value = "";
+  document.getElementById("feeMethod").value = "Cash";
+  document.getElementById("feeType").value = "Term Fee";
+});
+
+// Clear Fee Form
+document.getElementById("clearFeeBtn").addEventListener("click", function () {
+  document.getElementById("feeAdmNo").value = "";
+  document.getElementById("feeAmount").value = "";
+  document.getElementById("feeDate").value = "";
+  document.getElementById("feeMethod").value = "Cash";
+  document.getElementById("feeType").value = "Term Fee";
+});
+
+// Render Summary Table (student wise)
+function renderFeeSummary() {
+  let table = document.getElementById("feeSummaryTable");
+  table.innerHTML = "";
+
+  for (let admNo in feeRecords) {
+    let rec = feeRecords[admNo];
+    let pending = rec.total - rec.paid;
+
+    let row = table.insertRow();
+    row.insertCell(0).innerText = admNo;
+    row.insertCell(1).innerText = rec.name;
+    row.insertCell(2).innerText = rec.total;
+    row.insertCell(3).innerText = rec.paid;
+    row.insertCell(4).innerText = pending;
+  }
+}
+
+// Render Detailed Fee History
+function renderFeeHistory() {
+  let table = document.getElementById("feeHistoryTable");
+  table.innerHTML = "";
+
+  for (let admNo in feeRecords) {
+    feeRecords[admNo].history.forEach(h => {
+      let row = table.insertRow();
+      row.insertCell(0).innerText = admNo;
+      row.insertCell(1).innerText = h.type;
+      row.insertCell(2).innerText = h.amount;
+      row.insertCell(3).innerText = h.date;
+      row.insertCell(4).innerText = h.method;
+      row.insertCell(5).innerText = h.status;
+    });
+  }
+}
+
+</script>
+</html>
